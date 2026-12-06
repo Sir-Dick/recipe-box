@@ -82,6 +82,16 @@ form textarea{min-height:120px;line-height:1.5}
 .dlg{position:fixed;inset:0;background:#0008;display:none;place-items:center;z-index:20;padding:16px}
 .dlg.open{display:grid}
 .dlg div{background:var(--card);border-radius:16px;padding:22px;max-width:380px}
+.hero{display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;margin:4px 0 14px;background:var(--line);cursor:zoom-in}
+.hero img{display:block;width:100%;max-height:340px;min-height:160px;object-fit:cover}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:12px}
+.photos button{padding:0;border:0;border-radius:10px;overflow:hidden;aspect-ratio:1;background:var(--line);cursor:zoom-in}
+.photos img{display:block;width:100%;height:100%;object-fit:cover}
+label.btn{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.viewer{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:15;padding:16px}
+.viewer.open{display:flex}
+.viewer img{max-width:100%;max-height:calc(100vh - 110px);border-radius:10px}
+.viewer .btn.ghost{color:#fff;border-color:#fff6}
 @media(max-width:899px){.split .side.hide{display:none}.split .main.hide{display:none}}
 @media(prefers-reduced-motion:no-preference){.paper{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 @media print{.top,.side,.actions,.batch .seg{display:none}}
@@ -104,6 +114,10 @@ form textarea{min-height:120px;line-height:1.5}
   <p id="dlgText" style="margin-top:0"></p>
   <div class="actions" style="margin:0;padding:0;background:none"><button class="btn danger" id="dlgYes">Delete</button><button class="btn ghost" id="dlgNo">Cancel</button></div>
 </div></div>
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Photo">
+  <img id="viewImg" alt="Finished food photo">
+  <div class="actions" style="margin:0"><button class="btn ghost" id="viewClose">Close</button><button class="btn danger" id="viewDel">Delete photo</button></div>
+</div>
 <script>
 {
 const CATS=["Cookies","Cakes & cupcakes","No-bake treats","Desserts","Other"];
@@ -146,10 +160,12 @@ function layout(showMain){$("side").classList.toggle("hide",showMain);$("main").
 function welcome(){layout(false);$("main").innerHTML=`<div class="paper"><h1>Pick a recipe</h1><p class="meta">Choose one from the list, or add a new one. Every recipe can be doubled or tripled, and changes save to every device you open this on.</p></div>`}
 function show(id){const r=recipes.find(x=>x.id===id);if(!r){welcome();return}
   if(cur!==id)checked.clear();cur=id;layout(true);renderList();
+  const phs=(Array.isArray(r.photos)?r.photos:[]).slice().reverse();
   const groups=parseIng(r.ingredients);const steps=String(r.steps||"").split("\n").map(s=>s.trim()).filter(Boolean);
   $("main").innerHTML=`<article class="paper">
    <h1>${esc(r.title)}</h1>
    <p class="meta">${esc(r.category||"")}${r.makes?" · Makes "+esc(scaleText(r.makes,mult)):""}</p>
+   ${phs.length?`<button class="hero" data-ph="${esc(phs[0])}" aria-label="View photo"><img data-src="${esc(phs[0])}" alt="${esc(r.title)}"></button>`:""}
    <div class="batch"><strong>Batch size</strong><div class="seg" id="seg">${[[.5,"½"],[1,"1×"],[2,"2×"],[3,"3×"]].map(([v,l])=>`<button data-m="${v}" aria-pressed="${v===mult}" aria-label="${v} batch">${l}</button>`).join("")}</div>
      <span style="font-size:14px">${mult===1?"Original recipe":"Amounts in red are adjusted for "+(mult===.5?"a half batch":mult+" batches")}</span></div>
    ${(r.temp||r.time)?`<div class="oven">${r.temp?`<div><small>Oven</small><b>${esc(r.temp)}°F</b></div>`:""}${r.time?`<div><small>Bake time</small><b>${esc(r.time)}</b></div>`:""}</div>`:""}
@@ -163,8 +179,14 @@ function show(id){const r=recipes.find(x=>x.id===id);if(!r){welcome();return}
    ${mult!==1&&(r.temp||r.time)?`<p class="meta" style="margin-top:8px">Bigger batches bake in more trays, not longer — keep the same temperature and time per tray.</p>`:""}
    <h2>Notes</h2>
    <div class="notes"><textarea id="notes" aria-label="Notes" placeholder="Jot down tweaks, how it turned out, who loved it…">${esc(r.notes||"")}</textarea><div class="saved" id="saved"></div></div>
+   <h2>Photos</h2>
+   ${phs.length?`<div class="photos">${phs.map(p=>`<button data-ph="${esc(p)}" aria-label="View photo"><img data-src="${esc(p)}" alt="" loading="lazy"></button>`).join("")}</div>`:`<p class="meta">No photos yet — snap one of the finished batch!</p>`}
+   <label class="btn ghost" for="phFile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Add a photo</label>
+   <input type="file" id="phFile" accept="image/*" hidden>
+   <div class="saved" id="phMsg">${phStatus.id===id?esc(phStatus.text):""}</div>
    <div class="actions"><button class="btn" id="editBtn">Edit recipe</button><button class="btn ghost" id="backBtn">All recipes</button></div>
   </article>`;
+  loadImgs();
   location.hash="r-"+id}
 
 function edit(id){const r=id?recipes.find(x=>x.id===id):{title:"",category:"Cookies",makes:"",temp:"350",time:"",ingredients:"",steps:"",bake:"",notes:""};
@@ -197,11 +219,12 @@ function edit(id){const r=id?recipes.find(x=>x.id===id):{title:"",category:"Cook
   $("cancelBtn").onclick=()=>id?show(id):welcome();
   if(id)$("delBtn").onclick=()=>{$("dlgText").textContent="Delete “"+r.title+"”? This can’t be undone.";$("dlgYes").textContent="Delete";$("dlg").classList.add("open");
     $("dlgYes").onclick=async()=>{$("dlg").classList.remove("open");try{await col.doc(id).delete();cur=null;location.hash="";welcome()}catch(e){$("formMsg").textContent="Couldn’t delete. Try again."}}}}
-let pending=null,noteTimer=null;
+let pending=null,noteTimer=null,phStatus={id:null,text:""};
 
 // ---- events ----
 document.addEventListener("click",e=>{const t=e.target.closest("button,li[data-k]");if(!t)return;
-  if(t.dataset.id)show(t.dataset.id);
+  if(t.dataset.ph)openViewer(t.dataset.ph);
+  else if(t.dataset.id)show(t.dataset.id);
   else if(t.dataset.cat){cat=t.dataset.cat;renderList()}
   else if(t.dataset.m){mult=+t.dataset.m;try{sessionStorage.setItem("mult",mult)}catch(e){}show(cur)}
   else if(t.dataset.k){checked.has(t.dataset.k)?checked.delete(t.dataset.k):checked.add(t.dataset.k);t.classList.toggle("done")}
@@ -213,7 +236,7 @@ document.addEventListener("input",e=>{if(e.target.id==="q")renderList();
   if(e.target.id==="notes"){const id=cur,v=e.target.value;$("saved").textContent="Typing…";clearTimeout(noteTimer);
     noteTimer=setTimeout(async()=>{if(!col)return $("saved").textContent="Can’t save right now.";
       try{await col.doc(id).update({notes:v,updated:Date.now()});if($("saved"))$("saved").textContent="Notes saved ✓"}catch(err){if($("saved"))$("saved").textContent="Couldn’t save notes. Try again."}},900)}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")$("dlg").classList.remove("open")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("dlg").classList.contains("open"))$("dlg").classList.remove("open");else if(viewing)closeViewer()}});
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(3);if(location.hash.startsWith("#r-")&&h!==cur)show(h)});
 
 // ---- data ----
@@ -224,10 +247,12 @@ const LS={get:k=>{try{return localStorage.getItem(k)||""}catch(e){return""}},set
 let token=LS.get("ghToken"),sha=null,store={},listener=null,errCb=null;
 const b64e=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o)};
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
-async function api(method,body){
-  const r=await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${GH.path}`,{method,cache:"no-store",
-    headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},body:body?JSON.stringify(body):undefined});
+async function gh(path,method,body,raw){
+  const r=await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${path}`,{method:method||"GET",cache:"no-store",
+    headers:{Authorization:"Bearer "+token,Accept:raw?"application/vnd.github.raw+json":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},body:body?JSON.stringify(body):undefined});
+  if(raw&&r.ok)return r.blob();
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.message||r.statusText);e.code=r.status;throw e}return j}
+const api=(method,body)=>gh(GH.path,method,body);
 const emit=()=>{try{LS.set("recipesCache",JSON.stringify(store))}catch(e){}
   listener&&listener({metadata:{fromCache:false},docs:Object.entries(store).map(([id,d])=>({id,data:()=>d}))})};
 async function pull(){const j=await api("GET");sha=j.sha;store=(JSON.parse(b64d(j.content||""))||{}).recipes||{};emit()}
@@ -237,9 +262,42 @@ function commit(mut,msg){const run=async()=>{for(let a=0;a<3;a++){const next=JSO
     catch(e){if((e.code===409||e.code===422)&&a<2){await pull();continue}throw e}}};
   return chain=chain.then(run,run)}
 col={doc(id){id=id||"r"+Date.now().toString(36);return{id,
-  set:d=>commit(s=>{s[id]=d},"Save "+(d.title||id)),
+  set:d=>commit(s=>{s[id]=(!d.photos&&s[id]&&s[id].photos)?{...d,photos:s[id].photos}:d},"Save "+(d.title||id)),
   update:d=>commit(s=>{if(!s[id])throw new Error("missing");s[id]={...s[id],...d}},"Update "+((store[id]||{}).title||id)),
-  delete:()=>commit(s=>{delete s[id]},"Delete "+((store[id]||{}).title||id))}}};
+  delete:async()=>{const phs=((store[id]||{}).photos||[]).slice();await commit(s=>{delete s[id]},"Delete "+((store[id]||{}).title||id));
+    for(const p of phs)await dropFile(p)}}}};
+
+// ---- photos (saved as small JPEGs in the private repo's photos/ folder) ----
+const imgs={};
+function imgURL(p){return imgs[p]||(imgs[p]=gh(p,"GET",null,true).then(b=>URL.createObjectURL(b)).catch(e=>{delete imgs[p];throw e}))}
+function loadImgs(){document.querySelectorAll("img[data-src]").forEach(el=>{const p=el.dataset.src;imgURL(p).then(u=>{el.src=u}).catch(()=>{el.alt="Photo couldn’t load"})})}
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();
+  i.onload=()=>{const s=Math.min(1,1400/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement("canvas");
+    c.width=Math.round(i.naturalWidth*s);c.height=Math.round(i.naturalHeight*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);
+    c.toBlob(b=>b?ok(b):no(new Error("convert")),"image/jpeg",.82)};
+  i.onerror=()=>{URL.revokeObjectURL(u);no(new Error("read"))};i.src=u})}
+const toB64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(",")[1]);f.onerror=no;f.readAsDataURL(b)});
+function phSay(id,text){phStatus={id,text};if(cur===id&&$("phMsg"))$("phMsg").textContent=text}
+async function addPhoto(id,file){if(!token)return phSay(id,"Connect this device first (tap the gear at the top).");
+  const title=(store[id]||{}).title||id;phSay(id,"Uploading photo…");
+  try{let blob;try{blob=await shrink(file)}catch(e){return phSay(id,"That picture couldn’t be opened. Try a JPG or PNG photo.")}
+    const path=`photos/${id}-${Date.now().toString(36)}.jpg`;
+    await gh(path,"PUT",{message:"Add photo to "+title,content:await toB64(blob)});
+    imgs[path]=Promise.resolve(URL.createObjectURL(blob));
+    await commit(s=>{if(!s[id])throw new Error("missing");s[id]={...s[id],photos:[...(s[id].photos||[]),path]}},"Add photo to "+title);
+    phSay(id,"Photo added ✓");show(id)}
+  catch(e){phSay(id,"Couldn’t upload the photo ("+(e&&e.code||"error")+"). Try again.")}}
+async function dropFile(p){try{const j=await gh(p);await gh(p,"DELETE",{message:"Remove photo",sha:j.sha})}catch(e){}}
+let viewing=null;
+function openViewer(p){viewing={id:cur,p};$("viewImg").removeAttribute("src");imgURL(p).then(u=>{$("viewImg").src=u}).catch(()=>{});$("viewer").classList.add("open")}
+const closeViewer=()=>{$("viewer").classList.remove("open");viewing=null};
+$("viewer").addEventListener("click",e=>{if(e.target.id==="viewer"||e.target.id==="viewClose")closeViewer()});
+$("viewDel").onclick=()=>{if(!viewing)return;const {id,p}=viewing;
+  $("dlgText").textContent="Delete this photo? This can’t be undone.";$("dlgYes").textContent="Delete";$("dlg").classList.add("open");
+  $("dlgYes").onclick=async()=>{$("dlg").classList.remove("open");closeViewer();phSay(id,"Deleting photo…");
+    try{await commit(s=>{if(s[id])s[id]={...s[id],photos:(s[id].photos||[]).filter(x=>x!==p)}},"Remove photo from "+((store[id]||{}).title||id));
+      phSay(id,"Photo deleted");if(cur===id)show(id);dropFile(p)}catch(e){phSay(id,"Couldn’t delete the photo. Try again.")}}};
+document.addEventListener("change",e=>{if(e.target.id==="phFile"&&e.target.files[0]){addPhoto(cur,e.target.files[0]);e.target.value=""}});
 function connectForm(msg){layout(true);loaded=true;$("list").innerHTML=`<li class="banner">Connect this device to see your recipes.</li>`;
   $("main").innerHTML=`<form class="paper" id="gh"><h1>Connect this device</h1>
    <p class="meta">Your recipes are saved privately on GitHub. Paste your GitHub access key once on each phone or computer you use — it stays on this device only.</p>
