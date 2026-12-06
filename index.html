@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Recipe Box</title>
+<meta name="theme-color" content="#3b2418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Recipes">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, homey, plain-spoken — a kitchen tool you use with floury hands.
+   IDEA: the handwritten recipe notebook, made tidy: lined cards, handwritten titles.
+   PICTURE: the open recipe itself — big batch switch and oven card up top.
+   COLOUR and TYPE: chocolate brown band, butter-yellow support, strawberry accent; Caveat titles + Nunito text.
+   LAYOUT: one column on phones; list + recipe side by side on wide screens. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fffdf8,#1d1410);--card:light-dark(#ffffff,#2a1d17);--ink:light-dark(#2b1a12,#f6ebe3);
+--soft:light-dark(#7a6458,#c4ad9f);--line:light-dark(#e9ddd2,#3f2d24);--rule:light-dark(#dbe7f3,#33261f);
+--choc:#3b2418;--butter:#ffd45c;--berry:light-dark(#d93a56,#ff6f87);--hi:light-dark(#fff3c4,#4a3a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+.top{background:var(--choc);color:#fff7ec;padding:14px max(4vw,16px) 16px;position:sticky;top:0;z-index:5}
+.top .row{display:flex;align-items:center;gap:12px;max-width:1240px;margin:0 auto}
+.brand{font:700 clamp(28px,7vw,34px)/1 Caveat,cursive;white-space:nowrap;color:var(--butter);flex:1;background:none;border:0;padding:0;text-align:left}
+.btn{min-height:44px;border-radius:12px;border:2px solid transparent;padding:8px 16px;font-weight:800;background:var(--butter);color:#2b1a12}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn.danger{background:transparent;border-color:var(--berry);color:var(--berry)}
+.top .btn.ghost{color:#fff7ec;border-color:#ffffff40}
+.wrap{max-width:1240px;margin:0 auto;padding:18px max(4vw,16px) 60px;display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:900px){.wrap.split{grid-template-columns:320px minmax(0,1fr)}}
+.search{width:100%;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:10px 14px;font-size:17px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{min-height:38px;border-radius:999px;border:2px solid var(--line);background:var(--card);padding:4px 14px;font-weight:700;font-size:15px}
+.chip[aria-pressed=true]{background:var(--choc);border-color:var(--choc);color:#fff7ec}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.item{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px}
+.item[aria-current=true]{border-color:var(--berry)}
+.item b{display:block;font:700 26px/1.1 Caveat,cursive}
+.item span{color:var(--soft);font-size:14px}
+.empty{color:var(--soft);padding:20px 4px}
+.paper{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,32px);
+background-image:repeating-linear-gradient(transparent 0 33px,var(--rule) 33px 34px);background-position:0 18px}
+.paper h1{font:700 clamp(40px,7vw,56px)/1.05 Caveat,cursive;margin:0 0 4px;text-wrap:balance}
+.meta{color:var(--soft);font-size:15px;margin:0 0 16px}
+.batch{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--hi);border-radius:14px;padding:12px 14px;margin:0 0 18px}
+.batch strong{font-size:15px}
+.seg{display:flex;border-radius:12px;overflow:hidden;border:2px solid var(--choc)}
+.seg button{min-width:58px;min-height:46px;border:0;background:var(--card);font-weight:800;font-size:18px}
+.seg button+button{border-left:2px solid var(--choc)}
+.seg button[aria-pressed=true]{background:var(--choc);color:var(--butter)}
+.oven{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 20px}
+.oven div{background:var(--choc);color:#fff7ec;border-radius:14px;padding:10px 14px}
+.oven small{display:block;font-size:13px;opacity:.8}
+.oven b{font-size:24px;white-space:nowrap}
+h2{font:700 30px/1.1 Caveat,cursive;margin:24px 0 8px;color:var(--berry)}
+h3{font-size:15px;margin:14px 0 4px;color:var(--soft)}
+.ing{list-style:none;margin:0;padding:0}
+.ing li{display:flex;gap:12px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+.ing li .q{font-weight:800;min-width:5.5em;white-space:nowrap}
+.ing li.scaled .q{color:var(--berry)}
+.ing li.done{opacity:.4;text-decoration:line-through}
+.ing .box{width:22px;height:22px;flex:none;border:2px solid var(--soft);border-radius:6px;margin-top:3px}
+.ing li.done .box{background:var(--soft)}
+.steps{margin:0;padding-left:1.4em}.steps li{margin:6px 0}
+.pre{white-space:pre-wrap;margin:0}
+.notes textarea{width:100%;min-height:110px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px;line-height:1.5}
+.saved{font-size:13px;color:var(--soft);min-height:1.2em}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+form label{display:block;font-weight:800;margin:16px 0 6px}
+form label small{font-weight:400;color:var(--soft)}
+form input,form textarea,form select{width:100%;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px}
+form textarea{min-height:120px;line-height:1.5}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 12px}
+.banner{background:var(--hi);border-radius:12px;padding:10px 14px;font-size:15px}
+.dlg{position:fixed;inset:0;background:#0008;display:none;place-items:center;z-index:20;padding:16px}
+.dlg.open{display:grid}
+.dlg div{background:var(--card);border-radius:16px;padding:22px;max-width:380px}
+@media(max-width:899px){.split .side.hide{display:none}.split .main.hide{display:none}}
+@media(prefers-reduced-motion:no-preference){.paper{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media print{.top,.side,.actions,.batch .seg{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="row">
+  <button class="brand" id="home">My Recipe Box</button>
+  <button class="btn" id="addBtn">+ New recipe</button>
+</div></header>
+<div class="wrap split" id="wrap">
+  <aside class="side" id="side">
+    <input class="search" id="q" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes">
+    <div class="chips" id="chips"></div>
+    <ul class="list" id="list"><li class="empty">Loading your recipes…</li></ul>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div>
+  <p id="dlgText" style="margin-top:0"></p>
+  <div class="actions" style="margin:0;padding:0;background:none"><button class="btn danger" id="dlgYes">Delete</button><button class="btn ghost" id="dlgNo">Cancel</button></div>
+</div></div>
+<script>
+{
+const CATS=["Cookies","Cakes & cupcakes","No-bake treats","Desserts","Other"];
+const FR={"½":.5,"⅓":1/3,"⅔":2/3,"¼":.25,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875};
+const NICE=[[0,""],[1/8,"⅛"],[1/4,"¼"],[1/3,"⅓"],[3/8,"⅜"],[1/2,"½"],[5/8,"⅝"],[2/3,"⅔"],[3/4,"¾"],[7/8,"⅞"],[1,""]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let db=null,col=null,recipes=[],cur=null,cat="All",mult=1,checked=new Set(),loaded=false;
+try{mult=+sessionStorage.getItem("mult")||1}catch(e){}
+
+// ---- quantities ----
+const QRE=/^\s*(\d+(?:\.\d+)?\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?\s*[½⅓⅔¼¾⅛⅜⅝⅞]?|[½⅓⅔¼¾⅛⅜⅝⅞])(\s*(?:-|to)\s*(\d+(?:\.\d+)?))?/;
+function num(t){t=t.trim();let m;
+  if(m=t.match(/^(\d+(?:\.\d+)?)\s+(\d+)\/(\d+)$/))return +m[1]+m[2]/m[3];
+  if(m=t.match(/^(\d+)\/(\d+)$/))return m[1]/m[2];
+  if(m=t.match(/^(\d+(?:\.\d+)?)\s*([½⅓⅔¼¾⅛⅜⅝⅞])$/))return +m[1]+FR[m[2]];
+  if(FR[t])return FR[t];return +t}
+function fmt(n,whole){if(whole||n>=20)return String(Math.round(n));
+  let w=Math.floor(n),f=n-w,best=NICE[0];for(const p of NICE)if(Math.abs(p[0]-f)<Math.abs(best[0]-f))best=p;
+  if(best[0]===1){w++;best=NICE[0]}return (w?w:"")+best[1]||"0"}
+function scaleLine(line,m){const mt=line.match(QRE);if(!mt)return{q:"",rest:line,scaled:false};
+  const rest=line.slice(mt[0].length);const whole=!/[\/½⅓⅔¼¾⅛⅜⅝⅞.]/.test(mt[1])&&num(mt[1])>=10;
+  let q=fmt(num(mt[1])*m,whole);if(mt[3])q+="–"+fmt(+mt[3]*m,whole);return{q,rest,scaled:m!==1}}
+function scaleText(t,m){if(m===1||!t)return t;return t.replace(/\d+(?:\.\d+)?/,d=>fmt(+d*m,true))}
+function parseIng(text){const out=[];let g={name:"",items:[]};out.push(g);
+  for(const raw of String(text||"").split("\n")){const l=raw.trim();if(!l)continue;
+    if(/:$/.test(l)){g={name:l.slice(0,-1),items:[]};out.push(g)}else g.items.push(l)}
+  return out.filter(x=>x.items.length||x.name)}
+
+// ---- list ----
+function renderChips(){$("chips").innerHTML=["All",...CATS].filter(c=>c==="All"||recipes.some(r=>r.category===c))
+  .map(c=>`<button class="chip" data-cat="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}</button>`).join("")}
+function renderList(){renderChips();const q=$("q").value.trim().toLowerCase();
+  const rs=recipes.filter(r=>(cat==="All"||r.category===cat)&&(!q||(r.title+" "+r.ingredients).toLowerCase().includes(q)));
+  $("list").innerHTML=rs.length?rs.map(r=>`<li><button class="item" data-id="${esc(r.id)}" aria-current="${cur===r.id}"><b>${esc(r.title)}</b><span>${esc(r.category||"")}${r.makes?" · "+esc(r.makes):""}</span></button></li>`).join("")
+   :`<li class="empty">${loaded?(recipes.length?"No recipes match.":"No recipes yet — tap “+ New recipe”."):"Loading your recipes…"}</li>`}
+
+// ---- views ----
+function layout(showMain){$("side").classList.toggle("hide",showMain);$("main").classList.toggle("hide",!showMain)}
+function welcome(){layout(false);$("main").innerHTML=`<div class="paper"><h1>Pick a recipe</h1><p class="meta">Choose one from the list, or add a new one. Every recipe can be doubled or tripled, and changes save to every device you open this on.</p></div>`}
+function show(id){const r=recipes.find(x=>x.id===id);if(!r){welcome();return}
+  if(cur!==id)checked.clear();cur=id;layout(true);renderList();
+  const groups=parseIng(r.ingredients);const steps=String(r.steps||"").split("\n").map(s=>s.trim()).filter(Boolean);
+  $("main").innerHTML=`<article class="paper">
+   <h1>${esc(r.title)}</h1>
+   <p class="meta">${esc(r.category||"")}${r.makes?" · Makes "+esc(scaleText(r.makes,mult)):""}</p>
+   <div class="batch"><strong>Batch size</strong><div class="seg" id="seg">${[[.5,"½"],[1,"1×"],[2,"2×"],[3,"3×"]].map(([v,l])=>`<button data-m="${v}" aria-pressed="${v===mult}" aria-label="${v} batch">${l}</button>`).join("")}</div>
+     <span style="font-size:14px">${mult===1?"Original recipe":"Amounts in red are adjusted for "+(mult===.5?"a half batch":mult+" batches")}</span></div>
+   ${(r.temp||r.time)?`<div class="oven">${r.temp?`<div><small>Oven</small><b>${esc(r.temp)}°F</b></div>`:""}${r.time?`<div><small>Bake time</small><b>${esc(r.time)}</b></div>`:""}</div>`:""}
+   <h2>Ingredients</h2>
+   ${groups.map((g,gi)=>`${g.name?`<h3>${esc(g.name)}</h3>`:""}<ul class="ing">${g.items.map((l,i)=>{const s=scaleLine(l,mult);const k=gi+"-"+i;
+     return `<li data-k="${k}" class="${s.scaled?"scaled ":""}${checked.has(k)?"done":""}"><span class="box"></span><span class="q">${esc(s.q)}</span><span>${esc(s.rest.trim())}</span></li>`}).join("")}</ul>`).join("")||`<p class="meta">No ingredients yet.</p>`}
+   <h2>Instructions</h2>
+   ${steps.length?`<ol class="steps">${steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`:`<p class="meta">No steps yet.</p>`}
+   <h2>Baking details</h2>
+   ${r.bake?`<p class="pre">${esc(r.bake)}</p>`:`<p class="meta">Nothing added yet — tap Edit to add oven, pan or cooling details.</p>`}
+   ${mult!==1&&(r.temp||r.time)?`<p class="meta" style="margin-top:8px">Bigger batches bake in more trays, not longer — keep the same temperature and time per tray.</p>`:""}
+   <h2>Notes</h2>
+   <div class="notes"><textarea id="notes" aria-label="Notes" placeholder="Jot down tweaks, how it turned out, who loved it…">${esc(r.notes||"")}</textarea><div class="saved" id="saved"></div></div>
+   <div class="actions"><button class="btn" id="editBtn">Edit recipe</button><button class="btn ghost" id="backBtn">All recipes</button></div>
+  </article>`;
+  location.hash="r-"+id}
+
+function edit(id){const r=id?recipes.find(x=>x.id===id):{title:"",category:"Cookies",makes:"",temp:"350",time:"",ingredients:"",steps:"",bake:"",notes:""};
+  if(!r)return welcome();cur=id||null;layout(true);renderList();
+  $("main").innerHTML=`<form class="paper" id="form">
+   <h1>${id?"Edit recipe":"New recipe"}</h1>
+   <label for="f-title">Recipe name</label><input id="f-title" required value="${esc(r.title)}">
+   <div class="two"><div><label for="f-cat">Type</label><select id="f-cat">${CATS.map(c=>`<option ${c===r.category?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
+   <div><label for="f-makes">Makes <small>(1 batch)</small></label><input id="f-makes" value="${esc(r.makes)}" placeholder="about 40 cookies"></div></div>
+   <div class="two"><div><label for="f-temp">Oven °F</label><input id="f-temp" inputmode="numeric" value="${esc(r.temp)}" placeholder="350"></div>
+   <div><label for="f-time">Bake time</label><input id="f-time" value="${esc(r.time)}" placeholder="10–12 mins"></div></div>
+   <label for="f-ing">Ingredients <small>— one per line, amount first (1 1/2 cups flour). A line ending in “:” starts a section, like “Topping:”</small></label>
+   <textarea id="f-ing" rows="10">${esc(r.ingredients)}</textarea>
+   <label for="f-steps">Instructions <small>— one step per line</small></label><textarea id="f-steps">${esc(r.steps)}</textarea>
+   <label for="f-bake">Baking details <small>— oven quirks, pan, how to tell it’s done, cooling</small></label><textarea id="f-bake">${esc(r.bake)}</textarea>
+   <label for="f-notes">Notes</label><textarea id="f-notes">${esc(r.notes)}</textarea>
+   <p class="saved" id="formMsg"></p>
+   <div class="actions"><button class="btn" type="submit">Save recipe</button><button class="btn ghost" type="button" id="cancelBtn">Cancel</button>${id?`<button class="btn danger" type="button" id="delBtn">Delete</button>`:""}</div>
+  </form>`;
+  $("f-title").focus();
+  $("form").onsubmit=async e=>{e.preventDefault();const data={title:$("f-title").value.trim(),category:$("f-cat").value,makes:$("f-makes").value.trim(),
+    temp:$("f-temp").value.trim().replace(/°?\s*f$/i,""),time:$("f-time").value.trim(),ingredients:$("f-ing").value.trim(),steps:$("f-steps").value.trim(),
+    bake:$("f-bake").value.trim(),notes:$("f-notes").value.trim(),updated:Date.now()};
+    if(!data.title){$("formMsg").textContent="Give the recipe a name first.";return}
+    if(!token){$("formMsg").textContent="Connect this device first (tap the gear at the top).";return}
+    $("formMsg").textContent="Saving…";
+    try{const ref=id?col.doc(id):col.doc(data.title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)+"-"+Date.now().toString(36));
+      await ref.set(data);pending=ref.id;if(recipes.some(x=>x.id===ref.id))show(ref.id)}
+    catch(err){$("formMsg").textContent="Couldn’t save ("+(err&&err.code||"error")+"). Try again."}};
+  $("cancelBtn").onclick=()=>id?show(id):welcome();
+  if(id)$("delBtn").onclick=()=>{$("dlgText").textContent="Delete “"+r.title+"”? This can’t be undone.";$("dlgYes").textContent="Delete";$("dlg").classList.add("open");
+    $("dlgYes").onclick=async()=>{$("dlg").classList.remove("open");try{await col.doc(id).delete();cur=null;location.hash="";welcome()}catch(e){$("formMsg").textContent="Couldn’t delete. Try again."}}}}
+let pending=null,noteTimer=null;
+
+// ---- events ----
+document.addEventListener("click",e=>{const t=e.target.closest("button,li[data-k]");if(!t)return;
+  if(t.dataset.id)show(t.dataset.id);
+  else if(t.dataset.cat){cat=t.dataset.cat;renderList()}
+  else if(t.dataset.m){mult=+t.dataset.m;try{sessionStorage.setItem("mult",mult)}catch(e){}show(cur)}
+  else if(t.dataset.k){checked.has(t.dataset.k)?checked.delete(t.dataset.k):checked.add(t.dataset.k);t.classList.toggle("done")}
+  else if(t.id==="editBtn")edit(cur);
+  else if(t.id==="backBtn"||t.id==="home"){cur=null;history.replaceState(null,"",location.pathname+location.search);renderList();welcome()}
+  else if(t.id==="addBtn")edit(null);
+  else if(t.id==="dlgNo")$("dlg").classList.remove("open")});
+document.addEventListener("input",e=>{if(e.target.id==="q")renderList();
+  if(e.target.id==="notes"){const id=cur,v=e.target.value;$("saved").textContent="Typing…";clearTimeout(noteTimer);
+    noteTimer=setTimeout(async()=>{if(!col)return $("saved").textContent="Can’t save right now.";
+      try{await col.doc(id).update({notes:v,updated:Date.now()});if($("saved"))$("saved").textContent="Notes saved ✓"}catch(err){if($("saved"))$("saved").textContent="Couldn’t save notes. Try again."}},900)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("dlg").classList.remove("open")});
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(3);if(location.hash.startsWith("#r-")&&h!==cur)show(h)});
+
+// ---- data ----
+welcome();
+// Recipes are stored as recipes.json in a PRIVATE GitHub repo. Each device saves its own access key locally.
+const GH={owner:"Sir-Dick",repo:"recipe-box-data",path:"recipes.json"};
+const LS={get:k=>{try{return localStorage.getItem(k)||""}catch(e){return""}},set:(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}};
+let token=LS.get("ghToken"),sha=null,store={},listener=null,errCb=null;
+const b64e=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+async function api(method,body){
+  const r=await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${GH.path}`,{method,cache:"no-store",
+    headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.message||r.statusText);e.code=r.status;throw e}return j}
+const emit=()=>{try{LS.set("recipesCache",JSON.stringify(store))}catch(e){}
+  listener&&listener({metadata:{fromCache:false},docs:Object.entries(store).map(([id,d])=>({id,data:()=>d}))})};
+async function pull(){const j=await api("GET");sha=j.sha;store=(JSON.parse(b64d(j.content||""))||{}).recipes||{};emit()}
+let chain=Promise.resolve();
+function commit(mut,msg){const run=async()=>{for(let a=0;a<3;a++){const next=JSON.parse(JSON.stringify(store));mut(next);
+    try{const j=await api("PUT",{message:msg,sha,content:b64e(JSON.stringify({recipes:next},null,1))});sha=j.content.sha;store=next;emit();return}
+    catch(e){if((e.code===409||e.code===422)&&a<2){await pull();continue}throw e}}};
+  return chain=chain.then(run,run)}
+col={doc(id){id=id||"r"+Date.now().toString(36);return{id,
+  set:d=>commit(s=>{s[id]=d},"Save "+(d.title||id)),
+  update:d=>commit(s=>{if(!s[id])throw new Error("missing");s[id]={...s[id],...d}},"Update "+((store[id]||{}).title||id)),
+  delete:()=>commit(s=>{delete s[id]},"Delete "+((store[id]||{}).title||id))}}};
+function connectForm(msg){layout(true);loaded=true;$("list").innerHTML=`<li class="banner">Connect this device to see your recipes.</li>`;
+  $("main").innerHTML=`<form class="paper" id="gh"><h1>Connect this device</h1>
+   <p class="meta">Your recipes are saved privately on GitHub. Paste your GitHub access key once on each phone or computer you use — it stays on this device only.</p>
+   ${msg?`<p class="banner">${esc(msg)}</p>`:""}
+   <label for="tok">GitHub access key</label><input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+   <div class="actions"><button class="btn" type="submit">Connect</button></div></form>`;
+  $("gh").onsubmit=e=>{e.preventDefault();token=$("tok").value.trim();if(!token)return;LS.set("ghToken",token);start()}}
+async function start(){if(!token)return connectForm("");
+  $("list").innerHTML=`<li class="empty">Loading your recipes…</li>`;
+  try{await pull();loaded=true;if($("gh"))welcome();renderList()}catch(e){
+    if(e.code===401||e.code===403||e.code===404){LS.set("ghToken","");token="";return connectForm(e.code===401?"That access key didn’t work. Check it and try again.":"This key can’t open the recipes. Make sure it has access to the "+GH.repo+" repository with Contents: Read and write.")}
+    errCb&&errCb(e)}}
+$("home").insertAdjacentHTML("afterend",`<button class="btn ghost" id="discBtn" title="Disconnect this device" aria-label="Disconnect this device" style="padding:8px 10px;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`);
+$("discBtn").onclick=()=>{$("dlgText").textContent="Disconnect this device? Your recipes stay safe on GitHub — you’ll just need to paste your access key again here.";
+  $("dlgYes").textContent="Disconnect";$("dlg").classList.add("open");$("dlgYes").onclick=()=>{$("dlg").classList.remove("open");LS.set("ghToken","");token="";store={};recipes=[];renderList();connectForm("")}};
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&token)pull().catch(()=>{})});
+setInterval(()=>{if(document.visibilityState==="visible"&&token&&!document.getElementById("form"))pull().catch(()=>{})},60000);
+(()=>{
+  try{const c=JSON.parse(LS.get("recipesCache")||"null");if(c&&token)store=c}catch(e){}
+  const timer=setTimeout(()=>{if(!loaded)$("list").innerHTML=`<li class="banner">Still connecting… check your internet connection.</li>`},10000);
+  const onSnap=snap=>{if(!snap.metadata.fromCache){loaded=true;clearTimeout(timer)}if(!snap.metadata.fromCache){loaded=true;clearTimeout(timer)}
+    recipes=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.title).localeCompare(String(b.title)));
+    renderList();
+    const editing=$("form"),typing=document.activeElement&&document.activeElement.id==="notes";
+    if(pending&&recipes.some(r=>r.id===pending)){const p=pending;pending=null;show(p)}
+    else if(!editing&&!typing){const h=location.hash.startsWith("#r-")?location.hash.slice(3):cur;if(h&&recipes.some(r=>r.id===h))show(h);else if(cur&&!recipes.some(r=>r.id===cur))welcome()}};
+  listener=onSnap;errCb=()=>{loaded=true;clearTimeout(timer);if(!recipes.length)$("list").innerHTML=`<li class="banner">Couldn’t load recipes right now. Check your connection and reopen the page.</li>`};
+  if(token&&Object.keys(store).length)emit();
+  start();
+})();
+}
+</script>
+</body>
+</html>
